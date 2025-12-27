@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Zombie Hero: Ultimate Edition</title>
+    <style>
+        /* --- 1. GENERAL STYLES --- */
+        body {
+            margin: 0; padding: 0;
+            background-color: #050505;
+            height: 100vh; width: 100vw;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: none; /* Mobile Friendly: No Zoom/Scroll */
+            user-select: none;
+            color: white;
+            display: flex; flex-direction: column;
+        }
+
+        /* --- 2. SCREENS SYSTEM --- */
+        .screen {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: none; /* Hidden by default */
+            flex-direction: column; align-items: center; justify-content: center;
+            background: linear-gradient(to bottom, #111, #000);
+            z-index: 10;
+        }
+        .screen.active { display: flex; }
+
+        /* --- 3. UI ELEMENTS --- */
+        h1 { font-size: 40px; color: #e74c3c; text-shadow: 0 0 15px darkred; margin: 0 0 20px 0; }
+        h2 { color: #f39c12; margin-bottom: 15px; }
+        p { font-size: 18px; color: #bdc3c7; }
+        .highlight { color: #f1c40f; font-weight: bold; }
+
+        /* Buttons */
+        .btn-main {
+            padding: 15px 40px; margin: 10px;
+            font-size: 20px; font-weight: bold;
+            border: none; border-radius: 8px;
+            color: white; cursor: pointer;
+            box-shadow: 0 5px #000;
+            transition: transform 0.1s;
+        }
+        .btn-play { background: #27ae60; }
+        .btn-store { background: #d35400; }
+        .btn-back { background: #7f8c8d; }
+        .btn-main:active { transform: scale(0.95); }
+
+        /* --- 4. STORE LIST --- */
+        #store-list {
+            width: 90%; max-width: 500px;
+            max-height: 60vh; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 10px;
+            padding: 10px; background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+        }
+        .store-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #222; padding: 15px; border-radius: 8px;
+            border: 1px solid #444;
+        }
+        .item-details h3 { margin: 0; font-size: 18px; color: #3498db; }
+        .item-details span { font-size: 12px; color: #aaa; }
+        
+        .btn-buy { padding: 8px 15px; border-radius: 5px; border:none; font-weight:bold; }
+        .buy-action { background: #f1c40f; color: black; }
+        .equip-action { background: #3498db; color: white; }
+        .equipped-state { background: #555; color: #aaa; }
+
+        /* --- 5. GAME PLAY AREA --- */
+        #game-wrapper {
+            display: none; flex-direction: column; height: 100%; width: 100%;
+        }
+        #game-view {
+            flex-grow: 1; position: relative;
+            border-bottom: 3px solid #333;
+            background: #1a1a1a;
+        }
+        canvas { display: block; width: 100%; height: 100%; }
+
+        /* HUD */
+        .hud {
+            position: absolute; top: 15px; left: 15px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 20px; border-radius: 30px;
+            display: flex; gap: 20px;
+            font-weight: bold; font-size: 18px;
+            pointer-events: none; border: 1px solid #555;
+        }
+
+        /* --- 6. CONTROLS (MOBILE) --- */
+        #controls {
+            height: 180px; background: #080808;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 40px;
+        }
+        .control-group { display: flex; flex-direction: column; gap: 15px; }
+        
+        .c-btn {
+            width: 70px; height: 70px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #2a2a2a, #111);
+            border: 2px solid #444;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 30px; color: #ddd;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .c-btn:active { background: #333; transform: translateY(2px); }
+
+        #btn-shoot {
+            width: 90px; height: 90px;
+            background: linear-gradient(145deg, #c0392b, #922b21);
+            border-color: #e74c3c; font-size: 40px;
+        }
+        #btn-bomb {
+            width: 80px; height: 80px;
+            background: linear-gradient(145deg, #f39c12, #d68910);
+            border-color: #f1c40f; font-size: 35px;
+            opacity: 0.3; transition: opacity 0.3s;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="home-screen" class="screen active">
+        <h1>ZOMBIE WAR: PRO</h1>
+        <p>Total Gold: <span id="home-gold" class="highlight">0</span></p>
+        <div style="margin-top: 30px;">
+            <button class="btn-main btn-play" onclick="Game.start()">PLAY NOW</button>
+            <button class="btn-main btn-store" onclick="UI.showStore()">WEAPONS</button>
+        </div>
+        <p style="font-size: 12px; color: #555; margin-top: 50px;">v2.0 Professional Edition</p>
+    </div>
+
+    <div id="store-screen" class="screen">
+        <h2>WEAPON ARMORY</h2>
+        <p>Your Gold: <span id="store-gold" class="highlight">0</span></p>
+        <div id="store-list">
+            </div>
+        <button class="btn-main btn-back" onclick="UI.showHome()">BACK TO MENU</button>
+    </div>
+
+    <div id="game-wrapper">
+        <div id="game-view">
+            <canvas id="canvas"></canvas>
+            <div class="hud">
+                <div style="color:#3498db">KILLS: <span id="hud-score">0</span></div>
+                <div style="color:#f1c40f">GOLD: <span id="hud-gold">0</span></div>
+            </div>
+            
+            <div id="game-over" class="screen" style="background: rgba(0,0,0,0.85);">
+                <h1 style="color: #e74c3c;">YOU DIED</h1>
+                <p>Kills: <span id="end-score" class="highlight">0</span></p>
+                <p>Gold Earned: <span id="end-gold" class="highlight">0</span></p>
+                <div style="margin-top:20px;">
+                    <button class="btn-main btn-back" onclick="UI.showHome()">MENU</button>
+                    <button class="btn-main btn-play" onclick="Game.start()">RETRY</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="controls">
+            <div class="control-group">
+                <div class="c-btn" id="btn-up">⬆️</div>
+                <div class="c-btn" id="btn-down">⬇️</div>
+            </div>
+            <div class="control-group">
+                <div class="c-btn" id="btn-bomb">💣</div>
+            </div>
+            <div class="control-group">
+                <div class="c-btn" id="btn-shoot">🔥</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * PROFESSIONAL ZOMBIE SHOOTER ENGINE
+         * Combined Logic + Clean Architecture
+         */
+
+        // --- CONFIGURATION ---
+        const CONFIG = {
+            playerSpeed: 7,
+            bulletSpeed: 15,
+            bombCost: 100,
+            canvasWidth: 800,
+            canvasHeight: 450
+        };
+
+        // --- GAME STATE ---
+        const State = {
+            gold: 0, // Persistent Gold
+            currentWeapon: 'pistol',
+            isRunning: false,
+            score: 0,
+            sessionGold: 0,
+            frame: 0
+        };
+
+        // --- ASSETS (WEAPONS & ENEMIES) ---
+        const Weapons = {
+            pistol:  { name: "Pistol",      price: 0,    owned: true,  rate: 12, damage: 1, color: '#f1c40f', desc: "Basic reliability" },
+            machine: { name: "Machine Gun", price: 300,  owned: false, rate: 5,  damage: 1, color: '#e67e22', desc: "High fire rate" },
+            ice:     { name: "Ice Blaster", price: 600,  owned: false, rate: 10, damage: 1, color: '#00ffff', desc: "Freezes enemies (Slow)" },
+            sniper:  { name: "Laser Cannon",price: 1200, owned: false, rate: 20, damage: 10,color: '#e91e63', desc: "Piercing high damage" }
+        };
+
+        const ZombieTypes = [
+            // id, hp, size, speedMod, reward, color, probability (0-1)
+            { id: 'small',  hp: 1,  size: 40,  spd: 1.2, rew: 10,  col: '#2ecc71', prob: 0.6 },
+            { id: 'medium', hp: 3,  size: 60,  spd: 0.9, rew: 20,  col: '#27ae60', prob: 0.25 },
+            { id: 'tank',   hp: 5,  size: 80,  spd: 0.6, rew: 50,  col: '#145a32', prob: 0.1 },
+            { id: 'boss',   hp: 20, size: 120, spd: 0.4, rew: 200, col: '#8e44ad', prob: 0.05 }
+        ];
+
+        // --- ENTITIES ---
+        const Player = { x: 30, y: 200, w: 40, h: 40, color: '#3498db' };
+        let Bullets = [];
+        let Zombies = [];
+        const Input = { up: false, down: false, shoot: false };
+
+        // --- UI MANAGER ---
+        const UI = {
+            screens: {
+                home: document.getElementById('home-screen'),
+                store: document.getElementById('store-screen'),
+                game: document.getElementById('game-wrapper'),
+                over: document.getElementById('game-over')
+            },
+            elements: {
+                homeGold: document.getElementById('home-gold'),
+                storeGold: document.getElementById('store-gold'),
+                storeList: document.getElementById('store-list'),
+                hudScore: document.getElementById('hud-score'),
+                hudGold: document.getElementById('hud-gold'),
+                endScore: document.getElementById('end-score'),
+                endGold: document.getElementById('end-gold'),
+                bombBtn: document.getElementById('btn-bomb')
+            },
+
+            setActiveScreen(name) {
+                // Hide all
+                Object.values(this.screens).forEach(s => {
+                    s.classList.remove('active');
+                    if(s.id === 'game-wrapper') s.style.display = 'none';
+                });
+
+                // Show requested
+                if (name === 'home') {
+                    this.screens.home.classList.add('active');
+                    this.elements.homeGold.innerText = State.gold;
+                } else if (name === 'store') {
+                    this.screens.store.classList.add('active');
+                    this.renderStore();
+                } else if (name === 'game') {
+                    this.screens.game.style.display = 'flex';
+                } else if (name === 'over') {
+                    this.screens.game.style.display = 'flex'; // Keep game visible behind
+                    this.screens.over.classList.add('active');
+                }
+            },
+
+            showHome() { this.setActiveScreen('home'); },
+            showStore() { this.setActiveScreen('store'); },
+            
+            renderStore() {
+                this.elements.storeGold.innerText = State.gold;
+                this.elements.storeList.innerHTML = '';
+
+                for (const [key, w] of Object.entries(Weapons)) {
+                    const item = document.createElement('div');
+                    item.className = 'store-item';
+                    
+                    let btnHTML = '';
+                    if (w.owned) {
+                        if (State.currentWeapon === key) {
+                            btnHTML = `<button class="btn-buy equipped-state">EQUIPPED</button>`;
+                        } else {
+                            btnHTML = `<button class="btn-buy equip-action" onclick="Store.equip('${key}')">EQUIP</button>`;
+                        }
+                    } else {
+                        btnHTML = `<button class="btn-buy buy-action" onclick="Store.buy('${key}')">BUY ${w.price}</button>`;
+                    }
+
+                    item.innerHTML = `
+                        <div class="item-details">
+                            <h3>${w.name}</h3>
+                            <span>${w.desc}</span>
+                        </div>
+                        ${btnHTML}
+                    `;
+                    this.elements.storeList.appendChild(item);
+                }
+            },
+
+            updateHUD() {
+                this.elements.hudScore.innerText = State.score;
+                this.elements.hudGold.innerText = State.sessionGold;
+                
+                // Bomb Button Logic
+                if (State.sessionGold >= CONFIG.bombCost) {
+                    this.elements.bombBtn.style.opacity = '1';
+                    this.elements.bombBtn.style.boxShadow = '0 0 20px #f1c40f';
+                } else {
+                    this.elements.bombBtn.style.opacity = '0.3';
+                    this.elements.bombBtn.style.boxShadow = 'none';
+                }
+            }
+        };
+
+        // --- STORE LOGIC ---
+        const Store = {
+            buy(key) {
+                const w = Weapons[key];
+                if (State.gold >= w.price) {
+                    State.gold -= w.price;
+                    w.owned = true;
+                    State.currentWeapon = key;
+                    UI.renderStore();
+                } else {
+                    alert("Not enough Gold!");
+                }
+            },
+            equip(key) {
+                State.currentWeapon = key;
+                UI.renderStore();
+            }
+        };
+
+        // --- GAME ENGINE ---
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Resize Canvas to fit logic
+        canvas.width = CONFIG.canvasWidth;
+        canvas.height = CONFIG.canvasHeight;
+
+        const Game = {
+            start() {
+                State.score = 0;
+                State.sessionGold = 0;
+                State.frame = 0;
+                State.isRunning = true;
+                
+                Bullets = [];
+                Zombies = [];
+                Player.y = 200;
+
+                UI.setActiveScreen('game');
+                UI.updateHUD();
+                this.loop();
+            },
+
+            spawnZombie() {
+                // Dynamic difficulty
+                let spawnRate = 60;
+                if(State.score > 20) spawnRate = 50;
+                if(State.score > 50) spawnRate = 40;
+                
+                if (State.frame % spawnRate === 0) {
+                    const rand = Math.random();
+                    let type = ZombieTypes[0];
+                    let cumulative = 0;
+                    
+                    // Weighted random selection
+                    for (const t of ZombieTypes) {
+                        cumulative += t.prob;
+                        if (rand < cumulative) { type = t; break; }
+                    }
+
+                    const safeY = Math.max(0, Math.random() * (canvas.height - type.size));
+                    
+                    Zombies.push({
+                        x: canvas.width,
+                        y: safeY,
+                        w: type.size,
+                        h: type.size,
+                        hp: type.hp,
+                        maxHp: type.hp,
+                        baseSpeed: (3 + (State.score * 0.05)) * type.spd,
+                        speed: (3 + (State.score * 0.05)) * type.spd, // Current speed
+                        color: type.col,
+                        reward: type.rew,
+                        frozen: false
+                    });
+                }
+            },
+
+            shoot() {
+                const w = Weapons[State.currentWeapon];
+                if (State.frame % w.rate === 0) {
+                    Bullets.push({
+                        x: Player.x + Player.w,
+                        y: Player.y + Player.h / 2 - 5,
+                        w: 20, h: 10,
+                        speed: CONFIG.bulletSpeed,
+                        color: w.color,
+                        damage: w.damage,
+                        type: State.currentWeapon // pass weapon type for effects
+                    });
+                }
+            },
+
+            useBomb() {
+                if (State.sessionGold >= CONFIG.bombCost) {
+                    State.sessionGold -= CONFIG.bombCost;
+                    
+                    // Kill all zombies
+                    Zombies.forEach(z => {
+                        State.score++;
+                        State.sessionGold += z.reward; // Give reward for nuking
+                    });
+                    Zombies = [];
+                    
+                    // Visual Flash
+                    ctx.fillStyle = 'white';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    UI.updateHUD();
+                }
+            },
+
+            update() {
+                ctx.fillStyle = '#1a1a1a';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // 1. Player Movement
+                if (Input.up && Player.y > 0) Player.y -= CONFIG.playerSpeed;
+                if (Input.down && Player.y + Player.h < canvas.height) Player.y += CONFIG.playerSpeed;
+
+                // 2. Shooting
+                if (Input.shoot) this.shoot();
+
+                // 3. Draw Player
+                ctx.fillStyle = Player.color;
+                ctx.fillRect(Player.x, Player.y, Player.w, Player.h);
+                // Gun
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(Player.x + 20, Player.y + 15, 30, 8);
+                // Face
+                ctx.fillStyle = '#ffe0bd';
+                ctx.fillRect(Player.x + 10, Player.y + 5, 20, 15);
+
+                // 4. Bullets
+                for (let i = 0; i < Bullets.length; i++) {
+                    let b = Bullets[i];
+                    b.x += b.speed;
+                    ctx.fillStyle = b.color;
+                    ctx.fillRect(b.x, b.y, b.w, b.h);
+                    
+                    // Trail effect
+                    ctx.shadowBlur = 10; ctx.shadowColor = b.color;
+                    ctx.shadowBlur = 0;
+
+                    if (b.x > canvas.width) { Bullets.splice(i, 1); i--; }
+                }
+
+                // 5. Zombies
+                this.spawnZombie();
+                
+                for (let i = 0; i < Zombies.length; i++) {
+                    let z = Zombies[i];
+                    z.x -= z.speed;
+
+                    // Draw Zombie Body
+                    ctx.fillStyle = z.frozen ? '#3498db' : z.color;
+                    ctx.fillRect(z.x, z.y, z.w, z.h);
+                    
+                    // Draw Eyes (Red)
+                    ctx.fillStyle = '#c0392b';
+                    ctx.fillRect(z.x + 5, z.y + 10, z.w * 0.2, z.h * 0.2);
+
+                    // Health Bar (Only for medium/big enemies)
+                    if (z.maxHp > 1) {
+                        let hpPercent = z.hp / z.maxHp;
+                        ctx.fillStyle = 'red';
+                        ctx.fillRect(z.x, z.y - 10, z.w, 5);
+                        ctx.fillStyle = '#2ecc71';
+                        ctx.fillRect(z.x, z.y - 10, z.w * hpPercent, 5);
+                    }
+
+                    // LOGIC: Dodge (Pass behind player)
+                    if (z.x + z.w < 0) {
+                        State.sessionGold += 5; // Dodge reward
+                        UI.updateHUD();
+                        Zombies.splice(i, 1); i--; continue;
+                    }
+
+                    // LOGIC: Bullet Collision
+                    let hit = false;
+                    for (let j = 0; j < Bullets.length; j++) {
+                        let b = Bullets[j];
+                        if (b.x < z.x + z.w && b.x + b.w > z.x &&
+                            b.y < z.y + z.h && b.y + b.h > z.y) {
+                            
+                            // Apply effects
+                            z.hp -= b.damage;
+                            
+                            // Ice Effect
+                            if (b.type === 'ice' && !z.frozen) {
+                                z.speed *= 0.5;
+                                z.frozen = true;
+                            }
+
+                            Bullets.splice(j, 1); // remove bullet
+                            
+                            // Zombie Death
+                            if (z.hp <= 0) {
+                                State.score++;
+                                State.sessionGold += z.reward;
+                                UI.updateHUD();
+                                Zombies.splice(i, 1); i--;
+                                hit = true;
+                            }
+                            break;
+                        }
+                    }
+                    if (hit) continue;
+
+                    // LOGIC: Game Over (Touch Player)
+                    if (Player.x < z.x + z.w && Player.x + Player.w > z.x &&
+                        Player.y < z.y + z.h && Player.y + Player.h > z.y) {
+                        this.gameOver();
+                    }
+                }
+            },
+
+            loop() {
+                if (State.isRunning) {
+                    this.update();
+                    State.frame++;
+                    requestAnimationFrame(() => this.loop());
+                }
+            },
+
+            gameOver() {
+                State.isRunning = false;
+                State.gold += State.sessionGold; // Save earnings
+                
+                UI.elements.endScore.innerText = State.score;
+                UI.elements.endGold.innerText = State.sessionGold;
+                
+                UI.setActiveScreen('over');
+            }
+        };
+
+        // --- INPUT HANDLING ---
+        function setupControls() {
+            // Helper for touch
+            const bind = (id, key) => {
+                const btn = document.getElementById(id);
+                const active = (e) => { e.preventDefault(); Input[key] = true; };
+                const inactive = (e) => { e.preventDefault(); Input[key] = false; };
+                
+                btn.addEventListener('touchstart', active, {passive: false});
+                btn.addEventListener('touchend', inactive);
+                btn.addEventListener('mousedown', active);
+                btn.addEventListener('mouseup', inactive);
+                btn.addEventListener('mouseleave', inactive);
+            };
+
+            bind('btn-up', 'up');
+            bind('btn-down', 'down');
+            bind('btn-shoot', 'shoot');
+
+            // Bomb Button specific logic
+            const bBtn = document.getElementById('btn-bomb');
+            const bombAction = (e) => { 
+                e.preventDefault(); 
+                if(State.isRunning) Game.useBomb(); 
+            };
+            bBtn.addEventListener('touchstart', bombAction, {passive: false});
+            bBtn.addEventListener('mousedown', bombAction);
+        }
+
+        // --- INITIALIZATION ---
+        setupControls();
+
+    </script>
+</body>
+</html>
