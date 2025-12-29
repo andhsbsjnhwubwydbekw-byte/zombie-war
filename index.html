@@ -3,582 +3,562 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Zombie Hero: Ultimate Edition</title>
+    <title>Zombie Hero: Classic Aim</title>
     <style>
-        /* --- 1. GENERAL STYLES --- */
+        /* --- 1. CORE STYLES --- */
         body {
-            margin: 0; padding: 0;
-            background-color: #050505;
-            height: 100vh; width: 100vw;
-            overflow: hidden;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            touch-action: none; /* Mobile Friendly: No Zoom/Scroll */
-            user-select: none;
-            color: white;
-            display: flex; flex-direction: column;
+            margin: 0; padding: 0; background-color: #000;
+            height: 100vh; width: 100vw; overflow: hidden;
+            font-family: 'Segoe UI', sans-serif;
+            touch-action: none; user-select: none;
+            color: white; display: flex; flex-direction: column;
         }
 
-        /* --- 2. SCREENS SYSTEM --- */
+        /* --- 2. SCREENS --- */
         .screen {
-            position: absolute; top: 0; left: 0;
-            width: 100%; height: 100%;
-            display: none; /* Hidden by default */
-            flex-direction: column; align-items: center; justify-content: center;
-            background: linear-gradient(to bottom, #111, #000);
-            z-index: 10;
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; flex-direction: column;
+            align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.95); z-index: 50;
+            backdrop-filter: blur(5px);
         }
         .screen.active { display: flex; }
 
         /* --- 3. UI ELEMENTS --- */
-        h1 { font-size: 40px; color: #e74c3c; text-shadow: 0 0 15px darkred; margin: 0 0 20px 0; }
-        h2 { color: #f39c12; margin-bottom: 15px; }
-        p { font-size: 18px; color: #bdc3c7; }
+        h1 { font-size: 32px; color: #e74c3c; text-shadow: 2px 2px 0 #000; margin: 10px; text-transform: uppercase; text-align: center; }
         .highlight { color: #f1c40f; font-weight: bold; }
 
-        /* Buttons */
+        /* BUTTONS */
         .btn-main {
-            padding: 15px 40px; margin: 10px;
-            font-size: 20px; font-weight: bold;
-            border: none; border-radius: 8px;
-            color: white; cursor: pointer;
-            box-shadow: 0 5px #000;
-            transition: transform 0.1s;
+            padding: 15px 40px; margin: 10px; font-size: 20px; font-weight: bold;
+            border: 2px solid #555; border-radius: 12px; color: white; cursor: pointer;
+            box-shadow: 0 5px 0 #222; text-transform: uppercase; min-width: 200px;
         }
-        .btn-play { background: #27ae60; }
-        .btn-store { background: #d35400; }
-        .btn-back { background: #7f8c8d; }
-        .btn-main:active { transform: scale(0.95); }
+        .btn-green { background: #27ae60; } 
+        .btn-orange { background: #d35400; } 
+        .btn-grey { background: #7f8c8d; }
+        .btn-main:active { transform: translateY(4px); box-shadow: 0 1px 0 #222; }
 
-        /* --- 4. STORE LIST --- */
-        #store-list {
-            width: 90%; max-width: 500px;
-            max-height: 60vh; overflow-y: auto;
-            display: flex; flex-direction: column; gap: 10px;
-            padding: 10px; background: rgba(255,255,255,0.05);
-            border-radius: 10px;
-        }
-        .store-item {
-            display: flex; justify-content: space-between; align-items: center;
-            background: #222; padding: 15px; border-radius: 8px;
-            border: 1px solid #444;
-        }
-        .item-details h3 { margin: 0; font-size: 18px; color: #3498db; }
-        .item-details span { font-size: 12px; color: #aaa; }
+        /* --- STORE --- */
+        #store-container { width: 90%; height: 50vh; background: #1a1a1a; border: 2px solid #444; border-radius: 10px; overflow-y: auto; padding: 5px; }
+        .item-row { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 10px; margin-bottom: 5px; border-radius: 6px; border-bottom: 2px solid #333; }
+        .item-info h3 { margin: 0; font-size: 14px; color: #3498db; }
+        .item-info span { font-size: 10px; color: #888; display: block; }
+        .mini-btn { padding: 6px 10px; border: none; border-radius: 4px; font-size: 10px; font-weight: bold; cursor: pointer; }
+        .b-buy { background: #f1c40f; color: black; } 
+        .b-equip { background: #3498db; color: white; } 
+        .b-upg { background: #2ecc71; color: black; } 
+        .b-locked { background: #444; color: #777; pointer-events: none; }
+
+        /* --- GAME HUD --- */
+        #game-wrapper { display: none; flex-direction: column; height: 100%; width: 100%; position: relative; }
+        canvas { display: block; width: 100%; height: 100%; background: #222; }
         
-        .btn-buy { padding: 8px 15px; border-radius: 5px; border:none; font-weight:bold; }
-        .buy-action { background: #f1c40f; color: black; }
-        .equip-action { background: #3498db; color: white; }
-        .equipped-state { background: #555; color: #aaa; }
-
-        /* --- 5. GAME PLAY AREA --- */
-        #game-wrapper {
-            display: none; flex-direction: column; height: 100%; width: 100%;
+        .hud-bar {
+            position: absolute; top: 10px; left: 10px; right: 10px;
+            display: flex; justify-content: space-between; pointer-events: none; z-index: 10;
         }
-        #game-view {
-            flex-grow: 1; position: relative;
-            border-bottom: 3px solid #333;
-            background: #1a1a1a;
-        }
-        canvas { display: block; width: 100%; height: 100%; }
-
-        /* HUD */
-        .hud {
-            position: absolute; top: 15px; left: 15px;
-            background: rgba(0,0,0,0.7);
-            padding: 10px 20px; border-radius: 30px;
-            display: flex; gap: 20px;
-            font-weight: bold; font-size: 18px;
-            pointer-events: none; border: 1px solid #555;
+        .hud-box {
+            background: rgba(0,0,0,0.6); border: 1px solid #555;
+            padding: 5px 10px; border-radius: 5px;
+            font-weight: bold; font-family: monospace; font-size: 14px;
+            display: flex; flex-direction: column; align-items: center;
         }
 
-        /* --- 6. CONTROLS (MOBILE) --- */
-        #controls {
-            height: 180px; background: #080808;
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 0 40px;
+        /* --- JOYSTICK ZONE --- */
+        #joystick-zone {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 45%;
+            z-index: 5; touch-action: none;
         }
-        .control-group { display: flex; flex-direction: column; gap: 15px; }
-        
-        .c-btn {
-            width: 70px; height: 70px;
-            border-radius: 50%;
-            background: linear-gradient(145deg, #2a2a2a, #111);
-            border: 2px solid #444;
-            display: flex; justify-content: center; align-items: center;
-            font-size: 30px; color: #ddd;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        #stick-base {
+            position: absolute; width: 100px; height: 100px;
+            background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%; pointer-events: none; display: none;
+            transform: translate(-50%, -50%);
         }
-        .c-btn:active { background: #333; transform: translateY(2px); }
+        #stick-knob {
+            position: absolute; width: 50px; height: 50px;
+            background: rgba(52, 152, 219, 0.8); border-radius: 50%;
+            top: 50%; left: 50%; transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px #3498db; transition: transform 0.08s ease-out;
+        }
 
-        #btn-shoot {
-            width: 90px; height: 90px;
-            background: linear-gradient(145deg, #c0392b, #922b21);
-            border-color: #e74c3c; font-size: 40px;
-        }
         #btn-bomb {
-            width: 80px; height: 80px;
-            background: linear-gradient(145deg, #f39c12, #d68910);
-            border-color: #f1c40f; font-size: 35px;
-            opacity: 0.3; transition: opacity 0.3s;
+            position: absolute; bottom: 50px; right: 20px;
+            width: 70px; height: 70px; border-radius: 50%;
+            background: rgba(231, 76, 60, 0.9); border: 3px solid #c0392b;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 30px; z-index: 20; box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            user-select: none; cursor: pointer;
         }
+        #btn-bomb:active { transform: scale(0.9); }
 
     </style>
 </head>
 <body>
 
     <div id="home-screen" class="screen active">
-        <h1>ZOMBIE WAR: PRO</h1>
-        <p>Total Gold: <span id="home-gold" class="highlight">0</span></p>
-        <div style="margin-top: 30px;">
-            <button class="btn-main btn-play" onclick="Game.start()">PLAY NOW</button>
-            <button class="btn-main btn-store" onclick="UI.showStore()">WEAPONS</button>
-        </div>
-        <p style="font-size: 12px; color: #555; margin-top: 50px;">v2.0 Professional Edition</p>
+        <h1>ZOMBIE HERO<br><span style="font-size:18px; color:#aaa">Manual Aim</span></h1>
+        <p>Gold: <span id="home-gold" class="highlight">0</span></p>
+        <button class="btn-main btn-green" onclick="Game.start()">START GAME</button>
+        <button class="btn-main btn-orange" onclick="UI.showStore()">ARSENAL</button>
+        <p style="font-size:12px; margin-top:20px; color:#777">Drag to Move • Auto Fire</p>
     </div>
 
     <div id="store-screen" class="screen">
-        <h2>WEAPON ARMORY</h2>
-        <p>Your Gold: <span id="store-gold" class="highlight">0</span></p>
-        <div id="store-list">
-            </div>
-        <button class="btn-main btn-back" onclick="UI.showHome()">BACK TO MENU</button>
+        <h2 style="color:#f1c40f">SHOP</h2>
+        <p>Gold: <span id="store-gold" class="highlight">0</span></p>
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+            <button class="mini-btn b-equip" onclick="UI.switchTab('weapons')">GUNS</button>
+            <button class="mini-btn b-equip" onclick="UI.switchTab('skins')">SKINS</button>
+        </div>
+        <div id="store-container"></div>
+        <button class="btn-main btn-grey" onclick="UI.showHome()">BACK</button>
+    </div>
+
+    <div id="game-over" class="screen">
+        <h1 id="over-title" style="color: red;">YOU DIED!</h1>
+        <p>Wave: <span id="end-wave" class="highlight">0</span></p>
+        <p>Gold: <span id="end-gold" class="highlight">0</span></p>
+        <button class="btn-main btn-green" onclick="Game.start()">RETRY</button>
+        <button class="btn-main btn-grey" onclick="UI.showHome()">MENU</button>
     </div>
 
     <div id="game-wrapper">
-        <div id="game-view">
-            <canvas id="canvas"></canvas>
-            <div class="hud">
-                <div style="color:#3498db">KILLS: <span id="hud-score">0</span></div>
-                <div style="color:#f1c40f">GOLD: <span id="hud-gold">0</span></div>
+        <div class="hud-bar">
+            <div class="hud-box">
+                <div style="color:#e74c3c">💀 <span id="hud-score">0</span></div>
+                <div style="color:#f1c40f">💰 <span id="hud-gold">0</span></div>
             </div>
-            
-            <div id="game-over" class="screen" style="background: rgba(0,0,0,0.85);">
-                <h1 style="color: #e74c3c;">YOU DIED</h1>
-                <p>Kills: <span id="end-score" class="highlight">0</span></p>
-                <p>Gold Earned: <span id="end-gold" class="highlight">0</span></p>
-                <div style="margin-top:20px;">
-                    <button class="btn-main btn-back" onclick="UI.showHome()">MENU</button>
-                    <button class="btn-main btn-play" onclick="Game.start()">RETRY</button>
-                </div>
+            <div class="hud-box">
+                <div style="color:#00ffff">🌊 <span id="hud-wave">1</span></div>
+                <div style="color:#2ecc71">🏠 <span id="hud-base">100%</span></div>
             </div>
         </div>
 
-        <div id="controls">
-            <div class="control-group">
-                <div class="c-btn" id="btn-up">⬆️</div>
-                <div class="c-btn" id="btn-down">⬇️</div>
-            </div>
-            <div class="control-group">
-                <div class="c-btn" id="btn-bomb">💣</div>
-            </div>
-            <div class="control-group">
-                <div class="c-btn" id="btn-shoot">🔥</div>
-            </div>
-        </div>
+        <canvas id="canvas"></canvas>
+
+        <div id="joystick-zone"></div>
+        <div id="stick-base"><div id="stick-knob"></div></div>
+        <div id="btn-bomb">💣</div>
     </div>
 
     <script>
-        /**
-         * PROFESSIONAL ZOMBIE SHOOTER ENGINE
-         * Combined Logic + Clean Architecture
-         */
+        // --- 1. CONFIG & DATA ---
+        const CONFIG = { w: window.innerWidth, h: window.innerHeight, saveKey: 'zombie_manual_aim_v1' };
+        
+        window.addEventListener('resize', () => {
+            CONFIG.w = window.innerWidth; CONFIG.h = window.innerHeight;
+            if(canvas) { canvas.width = CONFIG.w; canvas.height = CONFIG.h; }
+        });
 
-        // --- CONFIGURATION ---
-        const CONFIG = {
-            playerSpeed: 7,
-            bulletSpeed: 15,
-            bombCost: 100,
-            canvasWidth: 800,
-            canvasHeight: 450
-        };
-
-        // --- GAME STATE ---
-        const State = {
-            gold: 0, // Persistent Gold
-            currentWeapon: 'pistol',
-            isRunning: false,
-            score: 0,
-            sessionGold: 0,
-            frame: 0
-        };
-
-        // --- ASSETS (WEAPONS & ENEMIES) ---
-        const Weapons = {
-            pistol:  { name: "Pistol",      price: 0,    owned: true,  rate: 12, damage: 1, color: '#f1c40f', desc: "Basic reliability" },
-            machine: { name: "Machine Gun", price: 300,  owned: false, rate: 5,  damage: 1, color: '#e67e22', desc: "High fire rate" },
-            ice:     { name: "Ice Blaster", price: 600,  owned: false, rate: 10, damage: 1, color: '#00ffff', desc: "Freezes enemies (Slow)" },
-            sniper:  { name: "Laser Cannon",price: 1200, owned: false, rate: 20, damage: 10,color: '#e91e63', desc: "Piercing high damage" }
-        };
-
-        const ZombieTypes = [
-            // id, hp, size, speedMod, reward, color, probability (0-1)
-            { id: 'small',  hp: 1,  size: 40,  spd: 1.2, rew: 10,  col: '#2ecc71', prob: 0.6 },
-            { id: 'medium', hp: 3,  size: 60,  spd: 0.9, rew: 20,  col: '#27ae60', prob: 0.25 },
-            { id: 'tank',   hp: 5,  size: 80,  spd: 0.6, rew: 50,  col: '#145a32', prob: 0.1 },
-            { id: 'boss',   hp: 20, size: 120, spd: 0.4, rew: 200, col: '#8e44ad', prob: 0.05 }
+        const Skins = [
+            { id: 's0', name: 'Soldier', color: '#3498db', price: 0, owned: true },
+            { id: 's1', name: 'Red Alert', color: '#e74c3c', price: 500, owned: false },
+            { id: 's2', name: 'Toxic', color: '#2ecc71', price: 1000, owned: false },
+            { id: 's3', name: 'Golden', color: '#f1c40f', price: 5000, owned: false }
         ];
 
-        // --- ENTITIES ---
-        const Player = { x: 30, y: 200, w: 40, h: 40, color: '#3498db' };
-        let Bullets = [];
-        let Zombies = [];
-        const Input = { up: false, down: false, shoot: false };
+        const Weapons = [];
+        const GunTypes = ['Pistol', 'Shotgun', 'Rifle', 'Minigun'];
+        let gid = 0;
+        GunTypes.forEach((type, tIdx) => {
+            for(let i=0; i<3; i++) {
+                let dmg = (tIdx + 1) * 2 + i;
+                let rate = Math.max(3, 18 - (tIdx * 2) - i);
+                if(type === 'Shotgun') { dmg = Math.ceil(dmg/2); rate += 10; }
+                if(type === 'Minigun') { dmg = Math.ceil(dmg/3); rate = 3; } 
+                Weapons.push({ id: `g_${gid}`, name: `${type} Lv.${i+1}`, type: type, price: gid===0?0:(gid*500), owned: gid===0, damage: dmg, rate: rate, level: 1, color: `hsl(${gid * 30}, 80%, 60%)` });
+                gid++;
+            }
+        });
 
-        // --- UI MANAGER ---
-        const UI = {
-            screens: {
-                home: document.getElementById('home-screen'),
-                store: document.getElementById('store-screen'),
-                game: document.getElementById('game-wrapper'),
-                over: document.getElementById('game-over')
+        const Mobs = [
+            { t:'Zombie', hp:2, spd:1.5, size:40, emoji:'🧟', rew:10 },
+            { t:'Fast', hp:1, spd:3.0, size:35, emoji:'🐺', rew:15 },
+            { t:'Tank', hp:8, spd:0.8, size:60, emoji:'👹', rew:50 },
+            { t:'Spider', hp:1, spd:4.0, size:30, emoji:'🕷️', rew:15 }
+        ];
+        const BossData = { t:'BOSS', hp:200, spd:0.5, size:100, emoji:'👽', rew:500 };
+
+        // --- 2. STATE MANAGER ---
+        const State = { 
+            gold: 0, curWep: 'g_0', curSkin: 's0', 
+            score: 0, sessionGold: 0, frame: 0, running: false,
+            wave: 1, maxWave: 50, waveEnemies: 0, baseHP: 100, roadOffset: 0
+        };
+
+        const Data = {
+            save() { 
+                try {
+                    localStorage.setItem(CONFIG.saveKey, JSON.stringify({ 
+                        gold: State.gold, curWep: State.curWep, curSkin: State.curSkin, 
+                        weapons: Weapons.map(w => ({ id: w.id, o: w.owned, l: w.level })), 
+                        skins: Skins.map(s => ({ id: s.id, o: s.owned })) 
+                    })); 
+                } catch(e) { console.error("Save failed", e); }
             },
-            elements: {
-                homeGold: document.getElementById('home-gold'),
-                storeGold: document.getElementById('store-gold'),
-                storeList: document.getElementById('store-list'),
-                hudScore: document.getElementById('hud-score'),
-                hudGold: document.getElementById('hud-gold'),
-                endScore: document.getElementById('end-score'),
-                endGold: document.getElementById('end-gold'),
-                bombBtn: document.getElementById('btn-bomb')
-            },
-
-            setActiveScreen(name) {
-                // Hide all
-                Object.values(this.screens).forEach(s => {
-                    s.classList.remove('active');
-                    if(s.id === 'game-wrapper') s.style.display = 'none';
-                });
-
-                // Show requested
-                if (name === 'home') {
-                    this.screens.home.classList.add('active');
-                    this.elements.homeGold.innerText = State.gold;
-                } else if (name === 'store') {
-                    this.screens.store.classList.add('active');
-                    this.renderStore();
-                } else if (name === 'game') {
-                    this.screens.game.style.display = 'flex';
-                } else if (name === 'over') {
-                    this.screens.game.style.display = 'flex'; // Keep game visible behind
-                    this.screens.over.classList.add('active');
-                }
-            },
-
-            showHome() { this.setActiveScreen('home'); },
-            showStore() { this.setActiveScreen('store'); },
-            
-            renderStore() {
-                this.elements.storeGold.innerText = State.gold;
-                this.elements.storeList.innerHTML = '';
-
-                for (const [key, w] of Object.entries(Weapons)) {
-                    const item = document.createElement('div');
-                    item.className = 'store-item';
-                    
-                    let btnHTML = '';
-                    if (w.owned) {
-                        if (State.currentWeapon === key) {
-                            btnHTML = `<button class="btn-buy equipped-state">EQUIPPED</button>`;
-                        } else {
-                            btnHTML = `<button class="btn-buy equip-action" onclick="Store.equip('${key}')">EQUIP</button>`;
+            load() {
+                try {
+                    const saved = localStorage.getItem(CONFIG.saveKey);
+                    if(saved) {
+                        const d = JSON.parse(saved);
+                        if(typeof d.gold === 'number') State.gold = d.gold; 
+                        if(Weapons.find(w=>w.id===d.curWep)) State.curWep = d.curWep;
+                        if(Skins.find(s=>s.id===d.curSkin)) State.curSkin = d.curSkin;
+                        
+                        if(d.weapons && Array.isArray(d.weapons)) {
+                            d.weapons.forEach(sW => { 
+                                const r = Weapons.find(w => w.id === sW.id); 
+                                if(r) { r.owned=sW.o; r.level=sW.l; } 
+                            });
                         }
-                    } else {
-                        btnHTML = `<button class="btn-buy buy-action" onclick="Store.buy('${key}')">BUY ${w.price}</button>`;
+                        if(d.skins && Array.isArray(d.skins)) {
+                            d.skins.forEach(sS => { 
+                                const r = Skins.find(s => s.id === sS.id); 
+                                if(r) r.owned=sS.o; 
+                            });
+                        }
                     }
-
-                    item.innerHTML = `
-                        <div class="item-details">
-                            <h3>${w.name}</h3>
-                            <span>${w.desc}</span>
-                        </div>
-                        ${btnHTML}
-                    `;
-                    this.elements.storeList.appendChild(item);
-                }
-            },
-
-            updateHUD() {
-                this.elements.hudScore.innerText = State.score;
-                this.elements.hudGold.innerText = State.sessionGold;
-                
-                // Bomb Button Logic
-                if (State.sessionGold >= CONFIG.bombCost) {
-                    this.elements.bombBtn.style.opacity = '1';
-                    this.elements.bombBtn.style.boxShadow = '0 0 20px #f1c40f';
-                } else {
-                    this.elements.bombBtn.style.opacity = '0.3';
-                    this.elements.bombBtn.style.boxShadow = 'none';
+                } catch(e) { 
+                    localStorage.removeItem(CONFIG.saveKey); 
                 }
             }
         };
 
-        // --- STORE LOGIC ---
-        const Store = {
-            buy(key) {
-                const w = Weapons[key];
-                if (State.gold >= w.price) {
-                    State.gold -= w.price;
-                    w.owned = true;
-                    State.currentWeapon = key;
-                    UI.renderStore();
-                } else {
-                    alert("Not enough Gold!");
-                }
-            },
-            equip(key) {
-                State.currentWeapon = key;
-                UI.renderStore();
-            }
-        };
-
-        // --- GAME ENGINE ---
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
+        // --- 3. GAME ENGINE ---
+        const cvs = document.getElementById('canvas');
+        const ctx = cvs.getContext('2d');
+        let Entities = { bullets: [], mobs: [], parts: [], scenery: [] };
         
-        // Resize Canvas to fit logic
-        canvas.width = CONFIG.canvasWidth;
-        canvas.height = CONFIG.canvasHeight;
+        // Player Physics
+        const Player = { 
+            x: 0, y: 0, w: 40, h: 40, 
+            vx: 0, vy: 0, 
+            friction: 0.90, 
+            acceleration: 1.2, 
+            maxSpeed: 8 
+        }; 
+        
+        // Joystick Logic
+        const Joystick = { active: false, startX: 0, startY: 0, currX: 0, currY: 0, maxDist: 60 };
 
         const Game = {
             start() {
-                State.score = 0;
-                State.sessionGold = 0;
-                State.frame = 0;
-                State.isRunning = true;
+                canvas.width = CONFIG.w; canvas.height = CONFIG.h;
+                State.score=0; State.sessionGold=0; State.frame=0; State.running=true;
+                Entities={bullets:[], mobs:[], parts:[], scenery:[]};
                 
-                Bullets = [];
-                Zombies = [];
-                Player.y = 200;
-
-                UI.setActiveScreen('game');
-                UI.updateHUD();
+                Player.x = CONFIG.w / 2;
+                Player.y = CONFIG.h - 150;
+                Player.vx = 0; Player.vy = 0;
+                
+                State.wave = 1; State.baseHP = 100;
+                this.startWave();
+                UI.show('game'); this.updateHUD();
                 this.loop();
             },
 
-            spawnZombie() {
-                // Dynamic difficulty
-                let spawnRate = 60;
-                if(State.score > 20) spawnRate = 50;
-                if(State.score > 50) spawnRate = 40;
-                
-                if (State.frame % spawnRate === 0) {
-                    const rand = Math.random();
-                    let type = ZombieTypes[0];
-                    let cumulative = 0;
-                    
-                    // Weighted random selection
-                    for (const t of ZombieTypes) {
-                        cumulative += t.prob;
-                        if (rand < cumulative) { type = t; break; }
-                    }
+            startWave() {
+                State.waveEnemies = 8 + (State.wave * 2);
+                if(State.wave % 10 === 0) State.waveEnemies = 1; 
+            },
 
-                    const safeY = Math.max(0, Math.random() * (canvas.height - type.size));
-                    
-                    Zombies.push({
-                        x: canvas.width,
-                        y: safeY,
-                        w: type.size,
-                        h: type.size,
-                        hp: type.hp,
-                        maxHp: type.hp,
-                        baseSpeed: (3 + (State.score * 0.05)) * type.spd,
-                        speed: (3 + (State.score * 0.05)) * type.spd, // Current speed
-                        color: type.col,
-                        reward: type.rew,
-                        frozen: false
-                    });
+            spawnScenery() {
+                if(Math.random() < 0.05) {
+                    const side = Math.random() > 0.5 ? 0 : CONFIG.w - 50; 
+                    Entities.scenery.push({ x: side, y: -100, w: 50, h: 50 + Math.random()*50, col: Math.random() > 0.5 ? '#222' : '#333' });
                 }
+            },
+
+            spawn() {
+                if(State.waveEnemies <= 0) return;
+                let rate = Math.max(20, 60 - State.wave);
+                if(State.frame % rate !== 0) return;
+
+                if(State.wave % 10 === 0) {
+                    Entities.mobs.push({ x: CONFIG.w/2, y: -150, w: BossData.size, h: BossData.size, hp: BossData.hp * (State.wave/5), max: BossData.hp * (State.wave/5), spd: BossData.spd, emoji: BossData.emoji, rew: BossData.rew, type: 'BOSS' });
+                    State.waveEnemies = 0; return;
+                }
+
+                const m = Mobs[Math.floor(Math.random() * Mobs.length)];
+                const spawnX = Math.random() * (CONFIG.w - m.size);
+                Entities.mobs.push({ x: spawnX, y: -60, w: m.size, h: m.size, hp: m.hp + Math.floor(State.wave/3), max: m.hp + Math.floor(State.wave/3), spd: m.spd + (State.wave * 0.05), emoji: m.emoji, rew: m.rew, type: m.t });
+                State.waveEnemies--;
             },
 
             shoot() {
-                const w = Weapons[State.currentWeapon];
-                if (State.frame % w.rate === 0) {
-                    Bullets.push({
-                        x: Player.x + Player.w,
-                        y: Player.y + Player.h / 2 - 5,
-                        w: 20, h: 10,
-                        speed: CONFIG.bulletSpeed,
-                        color: w.color,
-                        damage: w.damage,
-                        type: State.currentWeapon // pass weapon type for effects
-                    });
+                const w = Weapons.find(x => x.id === State.curWep) || Weapons[0];
+                if(State.frame % Math.floor(w.rate) === 0) {
+                    // STRAIGHT SHOOTING LOGIC (NO AIM ASSIST)
+                    const bulletSpeed = 15;
+                    const shot = (vxOffset) => {
+                        Entities.bullets.push({ 
+                            x: Player.x, y: Player.y - 20, 
+                            w: 8, h: 15, 
+                            vx: vxOffset, 
+                            vy: -bulletSpeed, // Straight up
+                            dmg: w.damage, col: w.color 
+                        });
+                    };
+                    
+                    shot(0); // Center shot
+                    if(w.type==='Shotgun') { shot(-3); shot(3); } // V-Spread
+                    if(w.type==='Minigun') { Player.y = Math.min(CONFIG.h-50, Player.y+1); }
                 }
             },
 
-            useBomb() {
-                if (State.sessionGold >= CONFIG.bombCost) {
-                    State.sessionGold -= CONFIG.bombCost;
-                    
-                    // Kill all zombies
-                    Zombies.forEach(z => {
-                        State.score++;
-                        State.sessionGold += z.reward; // Give reward for nuking
+            bomb() {
+                if(State.sessionGold >= 100) {
+                    State.sessionGold -= 100;
+                    Entities.mobs.forEach(m => {
+                        if(m.type==='BOSS') m.hp -= 50;
+                        else { State.score++; State.sessionGold += m.rew; m.dead=true; }
                     });
-                    Zombies = [];
-                    
-                    // Visual Flash
-                    ctx.fillStyle = 'white';
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
-                    UI.updateHUD();
+                    Entities.mobs = Entities.mobs.filter(m => !m.dead);
+                    this.updateHUD();
+                    Entities.parts.push({x:0,y:0,w:CONFIG.w,h:CONFIG.h,life:0.5,type:'flash',col:'white'});
                 }
             },
 
-            update() {
-                ctx.fillStyle = '#1a1a1a';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            explode(x,y,col,n) {
+                for(let i=0;i<n;i++) Entities.parts.push({x:x, y:y, vx:(Math.random()-0.5)*10, vy:(Math.random()-0.5)*10, life:1, col:col, type:'part'});
+            },
 
-                // 1. Player Movement
-                if (Input.up && Player.y > 0) Player.y -= CONFIG.playerSpeed;
-                if (Input.down && Player.y + Player.h < canvas.height) Player.y += CONFIG.playerSpeed;
-
-                // 2. Shooting
-                if (Input.shoot) this.shoot();
-
-                // 3. Draw Player
-                ctx.fillStyle = Player.color;
-                ctx.fillRect(Player.x, Player.y, Player.w, Player.h);
-                // Gun
-                ctx.fillStyle = '#fff';
-                ctx.fillRect(Player.x + 20, Player.y + 15, 30, 8);
-                // Face
-                ctx.fillStyle = '#ffe0bd';
-                ctx.fillRect(Player.x + 10, Player.y + 5, 20, 15);
-
-                // 4. Bullets
-                for (let i = 0; i < Bullets.length; i++) {
-                    let b = Bullets[i];
-                    b.x += b.speed;
-                    ctx.fillStyle = b.color;
-                    ctx.fillRect(b.x, b.y, b.w, b.h);
-                    
-                    // Trail effect
-                    ctx.shadowBlur = 10; ctx.shadowColor = b.color;
-                    ctx.shadowBlur = 0;
-
-                    if (b.x > canvas.width) { Bullets.splice(i, 1); i--; }
-                }
-
-                // 5. Zombies
-                this.spawnZombie();
-                
-                for (let i = 0; i < Zombies.length; i++) {
-                    let z = Zombies[i];
-                    z.x -= z.speed;
-
-                    // Draw Zombie Body
-                    ctx.fillStyle = z.frozen ? '#3498db' : z.color;
-                    ctx.fillRect(z.x, z.y, z.w, z.h);
-                    
-                    // Draw Eyes (Red)
-                    ctx.fillStyle = '#c0392b';
-                    ctx.fillRect(z.x + 5, z.y + 10, z.w * 0.2, z.h * 0.2);
-
-                    // Health Bar (Only for medium/big enemies)
-                    if (z.maxHp > 1) {
-                        let hpPercent = z.hp / z.maxHp;
-                        ctx.fillStyle = 'red';
-                        ctx.fillRect(z.x, z.y - 10, z.w, 5);
-                        ctx.fillStyle = '#2ecc71';
-                        ctx.fillRect(z.x, z.y - 10, z.w * hpPercent, 5);
-                    }
-
-                    // LOGIC: Dodge (Pass behind player)
-                    if (z.x + z.w < 0) {
-                        State.sessionGold += 5; // Dodge reward
-                        UI.updateHUD();
-                        Zombies.splice(i, 1); i--; continue;
-                    }
-
-                    // LOGIC: Bullet Collision
-                    let hit = false;
-                    for (let j = 0; j < Bullets.length; j++) {
-                        let b = Bullets[j];
-                        if (b.x < z.x + z.w && b.x + b.w > z.x &&
-                            b.y < z.y + z.h && b.y + b.h > z.y) {
-                            
-                            // Apply effects
-                            z.hp -= b.damage;
-                            
-                            // Ice Effect
-                            if (b.type === 'ice' && !z.frozen) {
-                                z.speed *= 0.5;
-                                z.frozen = true;
-                            }
-
-                            Bullets.splice(j, 1); // remove bullet
-                            
-                            // Zombie Death
-                            if (z.hp <= 0) {
-                                State.score++;
-                                State.sessionGold += z.reward;
-                                UI.updateHUD();
-                                Zombies.splice(i, 1); i--;
-                                hit = true;
-                            }
-                            break;
-                        }
-                    }
-                    if (hit) continue;
-
-                    // LOGIC: Game Over (Touch Player)
-                    if (Player.x < z.x + z.w && Player.x + Player.w > z.x &&
-                        Player.y < z.y + z.h && Player.y + Player.h > z.y) {
-                        this.gameOver();
-                    }
-                }
+            updateHUD() {
+                document.getElementById('hud-score').innerText = State.score;
+                document.getElementById('hud-gold').innerText = State.sessionGold;
+                document.getElementById('hud-wave').innerText = State.wave;
+                document.getElementById('hud-base').innerText = State.baseHP + '%';
+                document.getElementById('btn-bomb').style.opacity = State.sessionGold >= 100 ? '1' : '0.4';
             },
 
             loop() {
-                if (State.isRunning) {
-                    this.update();
-                    State.frame++;
-                    requestAnimationFrame(() => this.loop());
-                }
-            },
+                if(!State.running) return;
 
-            gameOver() {
-                State.isRunning = false;
-                State.gold += State.sessionGold; // Save earnings
+                // 1. CLEAR & BACKGROUND
+                ctx.fillStyle = '#2c3e50'; ctx.fillRect(0,0,CONFIG.w, CONFIG.h); // Ground
+                State.roadOffset = (State.roadOffset + 5) % 100;
+                ctx.fillStyle = '#333'; ctx.fillRect(0, 0, CONFIG.w, CONFIG.h); // Road
                 
-                UI.elements.endScore.innerText = State.score;
-                UI.elements.endGold.innerText = State.sessionGold;
+                ctx.fillStyle = '#fff';
+                for(let i=-100; i<CONFIG.h; i+=100) {
+                    ctx.fillRect(CONFIG.w/2 - 5, i + State.roadOffset, 10, 40); 
+                }
+
+                // 2. SCENERY
+                this.spawnScenery();
+                for(let i=Entities.scenery.length-1; i>=0; i--) {
+                    let s = Entities.scenery[i];
+                    s.y += 4; 
+                    ctx.fillStyle = s.col; ctx.fillRect(s.x, s.y, s.w, s.h);
+                    ctx.fillStyle = '#f1c40f'; if(s.h > 60) ctx.fillRect(s.x+10, s.y+20, 10, 15);
+                    if(s.y > CONFIG.h) Entities.scenery.splice(i,1);
+                }
+
+                // 3. MOVEMENT (SMOOTH PHYSICS)
+                if(Joystick.active) {
+                    const dx = Joystick.currX - Joystick.startX;
+                    const dy = Joystick.currY - Joystick.startY;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    
+                    if(dist > 5) { // Deadzone
+                        const normalX = dx / dist;
+                        const normalY = dy / dist;
+                        const force = Math.min(dist / Joystick.maxDist, 1);
+                        
+                        Player.vx += normalX * Player.acceleration * force;
+                        Player.vy += normalY * Player.acceleration * force;
+                    }
+                }
+
+                // Friction
+                Player.vx *= Player.friction;
+                Player.vy *= Player.friction;
+
+                // Speed Limit
+                const currentSpeed = Math.sqrt(Player.vx**2 + Player.vy**2);
+                if(currentSpeed > Player.maxSpeed) {
+                    Player.vx = (Player.vx / currentSpeed) * Player.maxSpeed;
+                    Player.vy = (Player.vy / currentSpeed) * Player.maxSpeed;
+                }
+
+                Player.x += Player.vx;
+                Player.y += Player.vy;
+
+                // Boundaries
+                Player.x = Math.max(20, Math.min(CONFIG.w - 20, Player.x));
+                Player.y = Math.max(100, Math.min(CONFIG.h - 50, Player.y));
+
+                // Draw Player
+                ctx.font = "40px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                ctx.fillText("👮", Player.x, Player.y);
+
+                // 4. AUTO SHOOT
+                this.shoot();
+
+                // 5. BULLETS (LINEAR MOVEMENT)
+                for(let i=Entities.bullets.length-1; i>=0; i--) {
+                    let b = Entities.bullets[i];
+                    
+                    b.x += b.vx;
+                    b.y += b.vy;
+
+                    // Rotation
+                    ctx.save();
+                    ctx.translate(b.x, b.y);
+                    ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI/2);
+                    ctx.fillStyle = b.col; 
+                    ctx.fillRect(-b.w/2, -b.h/2, b.w, b.h);
+                    ctx.restore();
+
+                    if(b.y < -50 || b.y > CONFIG.h || b.x < 0 || b.x > CONFIG.w) Entities.bullets.splice(i,1);
+                }
+
+                // 6. MOBS
+                this.spawn();
                 
-                UI.setActiveScreen('over');
+                if(State.waveEnemies <= 0 && Entities.mobs.length === 0) {
+                    State.wave++; State.sessionGold += 100; this.startWave(); this.updateHUD();
+                }
+
+                for(let i=Entities.mobs.length-1; i>=0; i--) {
+                    let m = Entities.mobs[i];
+                    m.y += m.spd;
+                    
+                    ctx.font = m.w + "px Arial"; ctx.fillText(m.emoji, m.x, m.y);
+                    ctx.fillStyle = 'red'; ctx.fillRect(m.x-15, m.y-m.h/2-10, 30, 4);
+                    ctx.fillStyle = '#0f0'; ctx.fillRect(m.x-15, m.y-m.h/2-10, 30*(m.hp/m.max), 4);
+
+                    for(let j=Entities.bullets.length-1; j>=0; j--) {
+                        let b = Entities.bullets[j];
+                        let dist = Math.hypot(b.x - m.x, b.y - m.y);
+                        if(dist < m.w/2 + 10) {
+                            m.hp -= b.dmg; Entities.bullets.splice(j,1);
+                            if(m.hp <= 0) {
+                                State.score++; State.sessionGold += m.rew;
+                                this.explode(m.x, m.y, '#f00', 8);
+                                Entities.mobs.splice(i,1); this.updateHUD(); break;
+                            }
+                        }
+                    }
+                    if(m.hp <= 0) continue; 
+
+                    if(m.y > CONFIG.h) {
+                        State.baseHP -= 10; this.updateHUD();
+                        Entities.mobs.splice(i, 1);
+                        if(State.baseHP <= 0) { this.gameOver(false); return; }
+                        continue;
+                    }
+
+                    let pDist = Math.hypot(Player.x - m.x, Player.y - m.y);
+                    if(pDist < (m.w/2 + 20)) {
+                        this.gameOver(false); return;
+                    }
+                }
+
+                // 7. Particles
+                for(let i=Entities.parts.length-1; i>=0; i--) {
+                    let p = Entities.parts[i];
+                    p.life -= 0.05; ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.col;
+                    if(p.type==='flash') ctx.fillRect(0,0,CONFIG.w,CONFIG.h);
+                    else { p.x+=p.vx; p.y+=p.vy; ctx.fillRect(p.x,p.y,4,4); }
+                    ctx.globalAlpha = 1; if(p.life <= 0) Entities.parts.splice(i,1);
+                }
+
+                State.frame++;
+                requestAnimationFrame(()=>this.loop());
+            }
+
+            ,gameOver(win) {
+                State.running = false;
+                State.gold += State.sessionGold;
+                Data.save();
+                document.getElementById('over-title').innerText = win ? "VICTORY!" : "YOU DIED!";
+                document.getElementById('end-wave').innerText = State.wave;
+                document.getElementById('end-gold').innerText = State.sessionGold;
+                UI.show('over');
             }
         };
 
-        // --- INPUT HANDLING ---
-        function setupControls() {
-            // Helper for touch
-            const bind = (id, key) => {
-                const btn = document.getElementById(id);
-                const active = (e) => { e.preventDefault(); Input[key] = true; };
-                const inactive = (e) => { e.preventDefault(); Input[key] = false; };
-                
-                btn.addEventListener('touchstart', active, {passive: false});
-                btn.addEventListener('touchend', inactive);
-                btn.addEventListener('mousedown', active);
-                btn.addEventListener('mouseup', inactive);
-                btn.addEventListener('mouseleave', inactive);
-            };
+        // --- JOYSTICK LOGIC ---
+        const zone = document.getElementById('joystick-zone');
+        const stickBase = document.getElementById('stick-base');
+        const stickKnob = document.getElementById('stick-knob');
 
-            bind('btn-up', 'up');
-            bind('btn-down', 'down');
-            bind('btn-shoot', 'shoot');
+        const handleTouch = (e, type) => {
+            if(type === 'start') {
+                const t = e.touches[0];
+                Joystick.active = true;
+                Joystick.startX = t.clientX; Joystick.startY = t.clientY;
+                stickBase.style.display = 'block';
+                stickBase.style.left = t.clientX + 'px'; stickBase.style.top = t.clientY + 'px';
+                stickKnob.style.transform = `translate(-50%, -50%)`;
+            } else if (type === 'move' && Joystick.active) {
+                const t = e.touches[0];
+                Joystick.currX = t.clientX; Joystick.currY = t.clientY;
+                const dx = Joystick.currX - Joystick.startX;
+                const dy = Joystick.currY - Joystick.startY;
+                const dist = Math.min(Math.hypot(dx, dy), Joystick.maxDist);
+                const angle = Math.atan2(dy, dx);
+                stickKnob.style.transform = `translate(${Math.cos(angle)*dist - 25}px, ${Math.sin(angle)*dist - 25}px)`;
+            } else if (type === 'end') {
+                Joystick.active = false;
+                stickBase.style.display = 'none';
+            }
+        };
 
-            // Bomb Button specific logic
-            const bBtn = document.getElementById('btn-bomb');
-            const bombAction = (e) => { 
-                e.preventDefault(); 
-                if(State.isRunning) Game.useBomb(); 
-            };
-            bBtn.addEventListener('touchstart', bombAction, {passive: false});
-            bBtn.addEventListener('mousedown', bombAction);
-        }
+        zone.addEventListener('touchstart', e => { e.preventDefault(); handleTouch(e, 'start'); }, {passive:false});
+        zone.addEventListener('touchmove', e => { e.preventDefault(); handleTouch(e, 'move'); }, {passive:false});
+        zone.addEventListener('touchend', e => { e.preventDefault(); handleTouch(e, 'end'); });
 
-        // --- INITIALIZATION ---
-        setupControls();
+        // UI & HELPERS
+        let currentStoreTab = 'weapons';
+        const UI = {
+            els: { home: document.getElementById('home-screen'), store: document.getElementById('store-screen'), game: document.getElementById('game-wrapper'), over: document.getElementById('game-over'), list: document.getElementById('store-container'), hGold: document.getElementById('home-gold'), sGold: document.getElementById('store-gold') },
+            show(s) {
+                document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+                this.els.game.style.display = 'none';
+                if(s === 'home') { this.els.home.classList.add('active'); this.els.hGold.innerText = State.gold; }
+                if(s === 'store') { this.els.store.classList.add('active'); this.renderStore(); }
+                if(s === 'game') this.els.game.style.display = 'flex';
+                if(s === 'over') { this.els.game.style.display = 'flex'; this.els.over.classList.add('active'); }
+            },
+            showHome() { this.show('home'); }, showStore() { this.show('store'); },
+            switchTab(t) { currentStoreTab = t; this.renderStore(); },
+            renderStore() {
+                this.els.sGold.innerText = State.gold; this.els.list.innerHTML = '';
+                const list = currentStoreTab === 'weapons' ? Weapons : Skins;
+                list.forEach(item => {
+                    const el = document.createElement('div'); el.className = 'item-row';
+                    let btnHTML = '';
+                    if(item.owned) {
+                        const isEq = (currentStoreTab==='weapons' ? State.curWep : State.curSkin) === item.id;
+                        if(isEq) btnHTML += `<button class="mini-btn b-locked">EQUIPPED</button>`;
+                        else btnHTML += `<button class="mini-btn b-equip" onclick="Actions.equip('${item.id}')">EQUIP</button>`;
+                        if(currentStoreTab === 'weapons') {
+                            const cost = Math.floor(item.price * 0.5 * item.level) + 200;
+                            btnHTML += `<button class="mini-btn b-upg" onclick="Actions.upgrade('${item.id}')">LVL ${item.level} ⬆ (${cost})</button>`;
+                        }
+                    } else { btnHTML = `<button class="mini-btn b-buy" onclick="Actions.buy('${item.id}')">BUY $${item.price}</button>`; }
+                    el.innerHTML = `<div class="item-info"><h3 style="color:${item.color || 'white'}">${item.name}</h3><span>${currentStoreTab==='weapons'?`Dmg: ${item.damage} Rate: ${item.rate}`:'Skin'}</span></div><div class="action-group">${btnHTML}</div>`;
+                    this.els.list.appendChild(el);
+                });
+            }
+        };
+
+        const Actions = {
+            buy(id) { const item = (currentStoreTab === 'weapons' ? Weapons : Skins).find(x => x.id === id); if(State.gold >= item.price) { State.gold -= item.price; item.owned = true; if(currentStoreTab==='weapons')State.curWep=id; else State.curSkin=id; Data.save(); UI.renderStore(); } else alert("Need Gold!"); },
+            equip(id) { if(currentStoreTab==='weapons')State.curWep=id; else State.curSkin=id; Data.save(); UI.renderStore(); },
+            upgrade(id) { const w = Weapons.find(x => x.id === id); const cost = Math.floor(w.price*0.5*w.level)+200; if(State.gold>=cost){ State.gold-=cost; w.level++; w.damage=Math.floor(w.damage*1.2); Data.save(); UI.renderStore(); } else alert("Need Gold!"); }
+        };
+
+        const bBomb = document.getElementById('btn-bomb');
+        bBomb.addEventListener('touchstart', (e)=>{e.preventDefault(); Game.bomb();});
+        bBomb.addEventListener('click', (e)=>{e.preventDefault(); Game.bomb();});
+
+        // INIT
+        Data.load(); UI.showHome();
 
     </script>
 </body>
